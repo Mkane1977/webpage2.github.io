@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mercury Kane — Time-Based Image Webpage (External Images)</title>
+  <meta name="description" content="Shows a different image depending on the current time of day using external images." />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 1rem;
+      padding: 1rem;
+    }
+    header, footer { max-width: 960px; margin: 0 auto; width: 100%; }
+    main { max-width: 960px; margin: 0 auto; width: 100%; }
+    .pill {
+      display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px;
+      border: 1px solid rgba(0,0,0,0.15); font-size: 0.9rem; margin-right: 0.4rem;
+    }
+    #imageFrame {
+      width: 100%;
+      aspect-ratio: 16/10;
+      background: #f3f5f7;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.1);
+      display: grid;
+      place-items: center;
+    }
+    #heroImg { width: 100%; height: 100%; object-fit: cover; }
+    details { margin-top: .5rem; }
+    .controls { display: grid; gap: .75rem; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; }
+    input[type="range"] { width: 100%; }
+    button {
+      padding: .55rem .9rem; border-radius: 8px; border: 1px solid rgba(0,0,0,0.2);
+      background: transparent; cursor: pointer;
+    }
+    .meta { opacity: .9; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mercury Kane</h1>
+    <p class="pill">Course: COP 4813 Web Applications Programming</p>
+    <p class="pill">Major: Computer Science</p>
+    <p class="meta">This page switches between a morning, afternoon, and night image based on your local time (using external royalty-free image URLs).</p>
+  </header>
+
+  <main>
+    <section id="imageFrame" aria-live="polite">
+      <img id="heroImg" alt="Time-of-day image" src="" />
+    </section>
+
+    <p class="meta" id="status">
+      Local time: <strong id="clock">--:--</strong> &middot;
+      Current period: <strong id="period">—</strong>
+    </p>
+
+    <details>
+      <summary>Test controls (to simulate a different hour)</summary>
+      <div class="controls">
+        <div class="row">
+          <label for="hourRange"><strong>Hour:</strong> <span id="hourLabel">current</span></label>
+          <input id="hourRange" type="range" min="0" max="23" step="1" value="0" />
+        </div>
+        <div class="row">
+          <button type="button" id="resetBtn">Reset to current time</button>
+        </div>
+        <p>Drag the slider to preview the morning/afternoon/night images instantly.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer>
+    <small>
+      Image sources (Pixabay, free to use): 
+      <a href="https://cdn.pixabay.com/photo/2023/03/21/04/09/mountain-7866362_640.jpg" target="_blank" rel="noopener">morning</a> · 
+      <a href="https://cdn.pixabay.com/photo/2023/04/22/20/37/nature-7944405_1280.jpg" target="_blank" rel="noopener">afternoon</a> · 
+      <a href="https://cdn.pixabay.com/photo/2022/08/01/12/36/city-7358078_1280.jpg" target="_blank" rel="noopener">night</a>.
+    </small>
+  </footer>
+
+  <script>
+    // Period mapping: Morning (06–11), Afternoon (12–17), Night (18–05)
+    const IMG_MAP = {
+      morning: "https://cdn.pixabay.com/photo/2023/03/21/04/09/mountain-7866362_640.jpg",
+      afternoon: "https://cdn.pixabay.com/photo/2023/04/22/20/37/nature-7944405_1280.jpg",
+      night: "https://cdn.pixabay.com/photo/2022/08/01/12/36/city-7358078_1280.jpg"
+    };
+
+    function getPeriod(hour) {
+      if (hour >= 6 && hour < 12) return "morning";
+      if (hour >= 12 && hour < 18) return "afternoon";
+      return "night"; // 18–23 and 0–5
+    }
+
+    function pad2(n){ return String(n).padStart(2,"0"); }
+
+    const img = document.getElementById("heroImg");
+    const clockEl = document.getElementById("clock");
+    const periodEl = document.getElementById("period");
+    const hourRange = document.getElementById("hourRange");
+    const hourLabel = document.getElementById("hourLabel");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let simulated = false;
+    let timer = null;
+
+    function applyPeriodByHour(hour) {
+      const p = getPeriod(hour);
+      img.src = IMG_MAP[p];
+      periodEl.textContent = p.charAt(0).toUpperCase() + p.slice(1);
+    }
+
+    function tick() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      clockEl.textContent = `${((h % 12) || 12)}:${pad2(m)} ${h < 12 ? "AM" : "PM"}`;
+      if (!simulated) applyPeriodByHour(h);
+    }
+
+    function startClock(){
+      tick();
+      if (timer) clearInterval(timer);
+      timer = setInterval(tick, 1000);
+    }
+
+    // controls
+    hourRange.addEventListener("input", () => {
+      simulated = true;
+      const h = parseInt(hourRange.value, 10);
+      hourLabel.textContent = `${pad2(h)}:00`;
+      applyPeriodByHour(h);
+    });
+    resetBtn.addEventListener("click", () => {
+      simulated = false;
+      hourLabel.textContent = "current";
+      applyPeriodByHour(new Date().getHours());
+    });
+
+    // initial
+    hourLabel.textContent = "current";
+    applyPeriodByHour(new Date().getHours());
+    startClock();
+  </script>
+</body>
+</html>
